@@ -1,0 +1,59 @@
+services:
+
+  mysql:
+    image: mysql:8.0
+    container_name: mysql-db
+
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: test_db
+
+    volumes:
+      - mysql-data:/var/lib/mysql
+
+    networks:
+      - devops-network
+
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build: ./backend
+    image: ${DOCKERHUB_USERNAME}/emnafatnassi_4ssa11_appgestiondesprojets-backend:1.0
+    container_name: spring-backend
+
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/test_db
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: root
+
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+    networks:
+      - devops-network
+
+  frontend:
+    build: ./frontend
+    image: ${DOCKERHUB_USERNAME}/emnafatnassi_4ssa11_appgestiondesprojets-frontend:1.0
+    container_name: angular-frontend
+
+    ports:
+      - "8083:80"
+
+    depends_on:
+      - backend
+
+    networks:
+      - devops-network
+
+volumes:
+  mysql-data:
+
+networks:
+  devops-network:
+    driver: bridge
