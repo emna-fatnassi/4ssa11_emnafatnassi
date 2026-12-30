@@ -1,6 +1,8 @@
 package tn.esprit.backend.controller;
 
 import lombok.AllArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.bind.annotation.*;
 import tn.esprit.backend.entity.ProjetDetaille;
 import tn.esprit.backend.service.IProjetDetailleService;
@@ -10,18 +12,37 @@ import java.util.List;
 @RestController
 @RequestMapping("/projet-detaille")
 @AllArgsConstructor
-@CrossOrigin("*")
+@CrossOrigin(origins = "http://192.168.33.10:8083")
 public class ProjetDetailleController {
 
     IProjetDetailleService projetDetailleService;
 
+    public record ProjetDetailleRequest(Long id, String description, String technologie, Double coutProvisoire, java.time.LocalDate dateDebut) {
+        void applyTo(ProjetDetaille entity) {
+            entity.setDescription(description);
+            entity.setTechnologie(technologie);
+            entity.setCoutProvisoire(coutProvisoire);
+            entity.setDateDebut(dateDebut);
+        }
+    }
+
     @PostMapping("/add")
-    public ProjetDetaille addProjetDetaille(@RequestBody ProjetDetaille projetDetaille) {
+    public ProjetDetaille addProjetDetaille(@RequestBody ProjetDetailleRequest request) {
+        ProjetDetaille projetDetaille = new ProjetDetaille();
+        request.applyTo(projetDetaille);
         return projetDetailleService.addProjetDetaille(projetDetaille);
     }
 
     @PutMapping("/update")
-    public ProjetDetaille updateProjetDetaille(@RequestBody ProjetDetaille projetDetaille) {
+    public ProjetDetaille updateProjetDetaille(@RequestBody ProjetDetailleRequest request) {
+        if (request.id() == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Missing id");
+        }
+        ProjetDetaille projetDetaille = projetDetailleService.getProjetDetailleById(request.id());
+        if (projetDetaille == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+        request.applyTo(projetDetaille);
         return projetDetailleService.updateProjetDetaille(projetDetaille);
     }
 

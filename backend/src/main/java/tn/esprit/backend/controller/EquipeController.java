@@ -1,6 +1,8 @@
 package tn.esprit.backend.controller;
 
 import lombok.AllArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.bind.annotation.*;
 import tn.esprit.backend.entity.Equipe;
 import tn.esprit.backend.service.IEquipeService;
@@ -10,18 +12,35 @@ import java.util.List;
 @RestController
 @RequestMapping("/equipe")
 @AllArgsConstructor
-@CrossOrigin("*")
+@CrossOrigin(origins = "http://192.168.33.10:8083")
 public class EquipeController {
 
     IEquipeService equipeService;
 
+    public record EquipeRequest(Long id, String nom, String specialite) {
+        void applyTo(Equipe entity) {
+            entity.setNom(nom);
+            entity.setSpecialite(specialite);
+        }
+    }
+
     @PostMapping("/add")
-    public Equipe addEquipe(@RequestBody Equipe equipe) {
+    public Equipe addEquipe(@RequestBody EquipeRequest request) {
+        Equipe equipe = new Equipe();
+        request.applyTo(equipe);
         return equipeService.addEquipe(equipe);
     }
 
     @PutMapping("/update")
-    public Equipe updateEquipe(@RequestBody Equipe equipe) {
+    public Equipe updateEquipe(@RequestBody EquipeRequest request) {
+        if (request.id() == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Missing id");
+        }
+        Equipe equipe = equipeService.getEquipeById(request.id());
+        if (equipe == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+        request.applyTo(equipe);
         return equipeService.updateEquipe(equipe);
     }
 
